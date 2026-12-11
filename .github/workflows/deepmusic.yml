@@ -1,0 +1,51 @@
+name: DeepMusic 4.0 Universal
+
+on: [workflow_dispatch]
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {arch: armhf, triplet: arm-linux-gnueabihf, distro: trixie, target: GA36}
+          - {arch: arm64, triplet: aarch64-linux-gnu, distro: bullseye, target: R35S-R36S}
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Compile
+        run: |
+          docker run --rm -v "$PWD:/src" -w /src -e ARCH=${{ matrix.arch }} -e TRIPLET=${{ matrix.triplet }} debian:${{ matrix.distro }} bash -ec '
+            dpkg --add-architecture "$ARCH"
+            apt-get update
+            apt-get install -y --no-install-recommends gcc-$TRIPLET libc6-dev-$ARCH-cross libsdl2-dev:$ARCH libmpg123-dev:$ARCH file
+            D=ROOTFS/opt/musicplayer
+            mkdir -p "$D/runtime"
+            "$TRIPLET-gcc" -O2 -Wall -Wextra player.c -o "$D/deepmusic.bin" -lSDL2
+            "$TRIPLET-gcc" -O2 -Wall -Wextra audio.c -o "$D/deepaudio.bin" -lSDL2 -lmpg123 -lm
+            cp -L /usr/lib/$TRIPLET/libmpg123.so.0 "$D/runtime/"
+            file "$D/"*.bin
+            "$TRIPLET-readelf" -h "$D/deepaudio.bin"
+          '
+          sh -n ROOTFS/opt/musicplayer/launch.sh
+          sh -n ROOTFS/opt/musicplayer/worker.sh
+          bash -n arkos/DeepMusic.sh
+          mkdir -p out
+          if [ "${{ matrix.arch }}" = arm64 ]; then
+            mkdir -p out/ports/deepmusic
+            cp -r ROOTFS/opt/musicplayer/. out/ports/deepmusic/
+            cp arkos/DeepMusic.sh out/ports/
+          else
+            cp -r ROOTFS ROMS out/
+          fi
+          cp README.md out/
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: DeepMusic-4.0-${{ matrix.target }}
+          path: out/
