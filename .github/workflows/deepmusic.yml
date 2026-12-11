@@ -1,4 +1,4 @@
-name: DeepMusic 4.0 R35S-R36S
+name: DeepMusic 4.0 ARM64 Native
 
 on: [workflow_dispatch]
 
@@ -7,40 +7,40 @@ permissions:
 
 jobs:
   build:
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-24.04-arm
     timeout-minutes: 20
 
     steps:
       - uses: actions/checkout@v4
 
-      - name: Compile ARM64
+      - name: Compile ARM64 Native
         run: |
-          docker run --rm -v "$PWD:/src" -w /src debian:bullseye bash -ec '
-            dpkg --add-architecture arm64
+          docker run --rm --pull always \
+            -v "$PWD:/src" -w /src \
+            arm64v8/debian:bullseye bash -ec '
 
             printf "%s\n" \
               "deb http://archive.debian.org/debian bullseye main" \
               > /etc/apt/sources.list
 
-            rm -f /etc/apt/sources.list.d/*.list
+            rm -rf /etc/apt/sources.list.d/*
             rm -rf /var/lib/apt/lists/*
 
             apt-get -o Acquire::Check-Valid-Until=false update
 
             apt-get install -y --no-install-recommends \
-              gcc-aarch64-linux-gnu \
-              libc6-dev-arm64-cross \
-              libsdl2-dev:arm64 \
-              libmpg123-dev:arm64 \
+              build-essential \
+              libsdl2-dev \
+              libmpg123-dev \
               file
 
             D=ROOTFS/opt/musicplayer
             mkdir -p "$D/runtime"
 
-            aarch64-linux-gnu-gcc -O2 -Wall -Wextra \
+            gcc -O2 -Wall -Wextra \
               player.c -o "$D/deepmusic.bin" -lSDL2
 
-            aarch64-linux-gnu-gcc -O2 -Wall -Wextra \
+            gcc -O2 -Wall -Wextra \
               audio.c -o "$D/deepaudio.bin" \
               -lSDL2 -lmpg123 -lm
 
@@ -48,9 +48,11 @@ jobs:
               "$D/runtime/"
 
             file "$D/"*.bin
-            aarch64-linux-gnu-readelf -h "$D/deepaudio.bin"
+            readelf -h "$D/deepaudio.bin"
           '
 
+      - name: Package DeepMusic
+        run: |
           sh -n ROOTFS/opt/musicplayer/launch.sh
           sh -n ROOTFS/opt/musicplayer/worker.sh
           bash -n arkos/DeepMusic.sh
