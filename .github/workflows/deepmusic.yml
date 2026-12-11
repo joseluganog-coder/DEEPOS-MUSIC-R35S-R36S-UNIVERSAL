@@ -21,12 +21,17 @@ jobs:
 
             printf "%s\n" \
               "deb http://archive.debian.org/debian bullseye main" \
+              "deb http://archive.debian.org/debian-security bullseye-security main" \
               > /etc/apt/sources.list
 
             rm -rf /etc/apt/sources.list.d/*
             rm -rf /var/lib/apt/lists/*
 
-            apt-get -o Acquire::Check-Valid-Until=false update
+            apt-get \
+              -o Acquire::Check-Valid-Until=false \
+              -o Acquire::Retries=3 update
+
+            apt-cache policy libc6 libc6-dev libudev1 libudev-dev
 
             apt-get install -y --no-install-recommends \
               build-essential \
