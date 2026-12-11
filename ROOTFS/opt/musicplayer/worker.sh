@@ -5,7 +5,7 @@ child=
 failures=0
 cleanup(){ if [ -n "$child" ]; then kill -CONT "$child" 2>/dev/null; kill "$child" 2>/dev/null; wait "$child" 2>/dev/null; fi; child=; rm -f "$S/spectrum"; echo STOP > "$S/status"; }
 trap 'cleanup; exit 0' TERM INT HUP
-rm -f "$S/command"
+rm -f "$S/command" "$S/seek"
 idx=${1:-1}; case "$idx" in ''|*[!0-9]*) idx=1;; esac; volume=$(cat "$S/volume" 2>/dev/null); case "$volume" in ''|*[!0-9]*) volume=12000;; esac
 count=$(wc -l < "$S/queue"); [ "$count" -gt 0 ] || { cleanup; exit 1; }
 [ "$idx" -ge 1 ] && [ "$idx" -le "$count" ] || idx=1
@@ -25,8 +25,10 @@ while :; do
    case "$cmd" in
     STOP) cleanup; exit 0;; PAUSE) kill -USR1 "$child"; echo PAUSED > "$S/status";; RESUME) kill -USR2 "$child"; echo PLAYING > "$S/status";;
     NEXT) manual=1; break;; PREVIOUS) manual=1; step=-1; break;;
-    UP) volume=$((volume+3000)); [ "$volume" -le 32768 ] || volume=32768; manual=1; step=0; break;;
-    DOWN) volume=$((volume-3000)); [ "$volume" -ge 0 ] || volume=0; manual=1; step=0; break;;
+    SEEKBACK) echo -10 > "$S/seek";;
+    SEEKFORWARD) echo 10 > "$S/seek";;
+    UP) volume=$((volume+3000)); [ "$volume" -le 32768 ] || volume=32768; echo "$volume" > "$S/volume";;
+    DOWN) volume=$((volume-3000)); [ "$volume" -ge 0 ] || volume=0; echo "$volume" > "$S/volume";;
    esac
   fi
   sleep 0.5
