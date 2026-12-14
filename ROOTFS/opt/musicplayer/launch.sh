@@ -9,7 +9,7 @@ STATE="$MUSIC/.deepos"
 mkdir -p "$STATE" || exit 1
 LOG="$MUSIC/music-log.txt"
 PID="$STATE/pid"
-export LD_LIBRARY_PATH="$BASE/runtime"
+export LD_LIBRARY_PATH="$BASE/runtime${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
 export SDL_AUDIODRIVER=alsa
 
 stop() {
