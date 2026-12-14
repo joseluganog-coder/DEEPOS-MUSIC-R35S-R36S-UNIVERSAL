@@ -1,4 +1,4 @@
-name: DeepMusic 4.1 ARM64 Native
+name: DeepMusic 5.0 ARM64 Native
 on: [workflow_dispatch]
 permissions:
   contents: read
@@ -28,8 +28,11 @@ jobs:
           mkdir -p out/ports/deepmusic
           cp -r ROOTFS/opt/musicplayer/. out/ports/deepmusic/
           cp arkos/DeepMusic.sh out/ports/
+          mkdir -p out/tools
+          cp tools/*.sh out/tools/
+          for f in tools/*.sh; do bash -n "$f"; done
           cp README.md out/
       - uses: actions/upload-artifact@v4
         with:
-          name: DeepMusic-4.1-R35S-R36S
+          name: DeepMusic-5.0-R35S-R36S
           path: out/
