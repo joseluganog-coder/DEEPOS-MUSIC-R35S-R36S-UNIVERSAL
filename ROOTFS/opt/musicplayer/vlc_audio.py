@@ -1,0 +1,54 @@
+#!/usr/bin/env python3
+import os, sys, signal, subprocess, shutil, time, hashlib
+from pathlib import Path
+s=Path('.deepos'); desired=False; stopping=False
+
+def sig(n,f):
+    global desired,stopping
+    if n==signal.SIGUSR1: desired=True
+    elif n==signal.SIGUSR2: desired=False
+    else: stopping=True
+for n in (signal.SIGUSR1,signal.SIGUSR2,signal.SIGTERM,signal.SIGINT): signal.signal(n,sig)
+def volume():
+    try: return max(0,min(256,round(int((s/'volume').read_text())*256/32768)))
+    except (OSError,ValueError): return 94
+vlc=shutil.which('cvlc') or shutil.which('vlc')
+if not vlc: sys.exit('DeepMusic 6: VLC not installed')
+env=os.environ.copy(); env.pop('LD_LIBRARY_PATH',None); env.pop('SDL_AUDIODRIVER',None)
+print('DeepMusic 6: VLC ALSA backend',vlc,flush=True)
+p=subprocess.Popen([vlc,'-I','rc','--rc-fake-tty','--no-video','--no-one-instance','--no-loop','--no-repeat','--play-and-exit','--aout=alsa','--',sys.argv[2]],stdin=subprocess.PIPE,env=env)
+def send(cmd):
+    try: p.stdin.write((cmd+'\n').encode()); p.stdin.flush()
+    except (BrokenPipeError,OSError): pass
+track=Path(sys.argv[2]); key=hashlib.sha256((str(track)+str(track.stat().st_mtime_ns)).encode()).hexdigest()
+for name in ('title','artist','album','cover-id','duration','position','spectrum'):
+    (s/name).unlink(missing_ok=True)
+analysis=subprocess.Popen([sys.executable,str(Path(__file__).with_name('analyze.py')),str(track)],env=env,start_new_session=True)
+paused=False; old=None; position=0.; last=time.monotonic()
+def put(name,value):
+    tmp=s/(name+'.play.tmp'); tmp.write_text(str(value)+'\n'); tmp.replace(s/name)
+try:
+    while p.poll() is None and not stopping:
+        now=time.monotonic()
+        if not paused: position+=now-last
+        last=now; put('position',round(position,2))
+        try:
+            with (s/'cache'/key/'bands.bin').open('rb') as f:
+                f.seek(int(position*10)*24); row=f.read(24)
+            if len(row)==24: put('spectrum',' '.join(map(str,row)))
+        except OSError: pass
+        v=volume()
+        if v!=old: send('volume '+str(v)); old=v
+        if paused!=desired: send('pause'); paused=desired
+        try:
+            delta=int((s/'seek').read_text()); (s/'seek').unlink(); position=max(0,position+delta); send('seek '+str(int(position)))
+        except (OSError,ValueError): pass
+        time.sleep(.2)
+finally:
+    if analysis.poll() is None:
+        os.killpg(analysis.pid,signal.SIGTERM); analysis.wait()
+    if p.poll() is None:
+        p.terminate()
+        try: p.wait(timeout=3)
+        except subprocess.TimeoutExpired: p.kill(); p.wait()
+sys.exit(0 if stopping else p.returncode)

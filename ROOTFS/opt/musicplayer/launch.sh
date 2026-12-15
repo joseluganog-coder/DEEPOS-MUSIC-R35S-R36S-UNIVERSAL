@@ -10,7 +10,6 @@ mkdir -p "$STATE" || exit 1
 LOG="$MUSIC/music-log.txt"
 PID="$STATE/pid"
 export LD_LIBRARY_PATH="$BASE/runtime${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
-export SDL_AUDIODRIVER=alsa
 
 stop() {
  if read -r p < "$PID" 2>/dev/null; then
@@ -46,5 +45,5 @@ case "$1" in
  */ADD-*.music) slot=${1##*/ADD-}; slot=${slot%.music}; case "$slot" in 1|2|3) if [ -s "$STATE/current" ]; then cat "$STATE/current" >> "$MUSIC/Playlist-$slot.m3u"; fi;; esac;;
  */CLEAR-*.music) slot=${1##*/CLEAR-}; slot=${slot%.music}; case "$slot" in 1|2|3) : > "$MUSIC/Playlist-$slot.m3u";; esac;;
  *.m3u|*.M3U) sed 's/\r$//; /^#/d; /^$/d' "$1" > "$STATE/queue.new"; idx=$(cat "$STATE/start-index" 2>/dev/null); rm -f "$STATE/start-index"; start "${idx:-1}";;
- *.mp3|*.MP3) printf '%s\n' "$1" > "$STATE/queue.new"; start;;
+ *.mp3|*.MP3|*.flac|*.FLAC|*.m4a|*.M4A|*.ogg|*.OGG|*.wav|*.WAV) printf '%s\n' "$1" > "$STATE/queue.new"; start;;
 esac

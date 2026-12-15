@@ -17,7 +17,7 @@ while :; do
  { printf '%s\n' "$track"; cat "$S/history.m3u" 2>/dev/null; } | awk '!seen[$0]++' | head -n 100 > "$S/history.tmp"
  mv "$S/history.tmp" "$S/history.m3u"; echo "$volume" > "$S/volume"
  [ -f "$track" ] || { echo "Missing: $track"; cleanup; exit 1; }
- "$BASE/deepaudio.bin" "$volume" "$track" & child=$!
+ python3 "$BASE/vlc_audio.py" "$volume" "$track" & child=$!
  echo PLAYING > "$S/status"; step=1; manual=0
  while kill -0 "$child" 2>/dev/null; do
   if [ -f "$S/command" ]; then
@@ -36,7 +36,7 @@ while :; do
  if [ "$manual" = 1 ]; then kill -CONT "$child" 2>/dev/null; kill "$child" 2>/dev/null; wait "$child" 2>/dev/null; else
   wait "$child"; rc=$?; child=;  :
   if [ "$rc" -ne 0 ]; then
-   failures=$((failures+1)); echo "mpg123 exit=$rc attempt=$failures track=$track"
+   failures=$((failures+1)); echo "VLC exit=$rc attempt=$failures track=$track"
    if [ "$failures" -lt 4 ]; then echo RETRY > "$S/status"; sleep 1; continue; fi
    echo "Audio failed after 4 attempts"; cleanup; exit 1
   fi
