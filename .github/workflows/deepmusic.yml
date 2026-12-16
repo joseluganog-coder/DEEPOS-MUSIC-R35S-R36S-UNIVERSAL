@@ -1,28 +1,75 @@
+
 name: DeepMusic 8.3 ARM64
-on: [workflow_dispatch]
+
+on:
+  workflow_dispatch:
+
 permissions:
   contents: read
+
 jobs:
   build:
     runs-on: ubuntu-24.04-arm
+
     steps:
-      - uses: actions/checkout@v4
-      - name: Build
+      - name: Checkout source
+        uses: actions/checkout@v4
+
+      - name: Install dependencies
         run: |
-          docker run --rm -v "$PWD:/src" -w /src arm64v8/debian:bookworm bash -ec '
-            apt-get update
-            apt-get install -y build-essential libsdl2-dev libsdl2-ttf-dev libsdl2-image-dev fonts-dejavu-core file
-            D=ROOTFS/opt/musicplayer
-            gcc -O2 -Wall player.c -o "$D/deepmusic.bin" -lSDL2 -lSDL2_ttf -lSDL2_image -lm
-            cp /usr/share/fonts/truetype/dejavu/DejaVuSans.ttf "$D/font.ttf"
-            file "$D/deepmusic.bin"
-          '
-          mkdir -p out/ports/deepmusic out/tools
+          sudo apt-get update
+          sudo apt-get install -y \
+            build-essential \
+            libsdl2-dev \
+            libsdl2-ttf-dev \
+            libsdl2-image-dev \
+            fonts-dejavu-core \
+            file
+
+      - name: Compile DeepMusic ARM64
+        run: |
+          set -e
+
+          D=ROOTFS/opt/musicplayer
+
+          mkdir -p "$D"
+
+          gcc -O2 -Wall player.c \
+            -o "$D/deepmusic.bin" \
+            -lSDL2 \
+            -lSDL2_ttf \
+            -lSDL2_image \
+            -lm
+
+          cp /usr/share/fonts/truetype/dejavu/DejaVuSans.ttf \
+            "$D/font.ttf"
+
+          chmod +x "$D/deepmusic.bin"
+
+          file "$D/deepmusic.bin"
+
+          echo "Compilation completed successfully"
+
+      - name: Prepare package
+        run: |
+          set -e
+
+          mkdir -p out/ports/deepmusic
+          mkdir -p out/tools
+
           cp -r ROOTFS/opt/musicplayer/. out/ports/deepmusic/
           cp arkos/DeepMusic.sh out/ports/
           cp tools/*.sh out/tools/
           cp README.md out/
-      - uses: actions/upload-artifact@v4
+
+          find out -type f -name "*.sh" -exec chmod +x {} \;
+
+          chmod +x out/ports/deepmusic/deepmusic.bin
+
+      - name: Upload DeepMusic
+        uses: actions/upload-artifact@v4
         with:
           name: DeepMusic-8.3-dArkOS-ARM64
           path: out/
+          if-no-files-found: error
+          compression-level: 6
