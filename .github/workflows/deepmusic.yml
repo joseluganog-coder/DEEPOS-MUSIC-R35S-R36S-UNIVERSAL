@@ -1,4 +1,4 @@
-name: DeepMusic 8 ARM64
+name: DeepMusic 8.1 ARM64
 on: [workflow_dispatch]
 permissions:
   contents: read
@@ -24,5 +24,5 @@ jobs:
           cp README.md out/
       - uses: actions/upload-artifact@v4
         with:
-          name: DeepMusic-8.0-dArkOS-ARM64
+          name: DeepMusic-8.1-dArkOS-ARM64
           path: out/
