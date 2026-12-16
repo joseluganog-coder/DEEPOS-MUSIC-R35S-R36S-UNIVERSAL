@@ -15,8 +15,19 @@ def volume():
 vlc=shutil.which('cvlc') or shutil.which('vlc')
 if not vlc: sys.exit('DeepMusic 6: VLC not installed')
 env=os.environ.copy(); env.pop('LD_LIBRARY_PATH',None); env.pop('SDL_AUDIODRIVER',None)
-print('DeepMusic 6: VLC ALSA backend',vlc,flush=True)
-p=subprocess.Popen([vlc,'-I','rc','--rc-fake-tty','--no-video','--no-one-instance','--no-loop','--no-repeat','--play-and-exit','--aout=alsa','--',sys.argv[2]],stdin=subprocess.PIPE,env=env)
+try: backend=(s/'audio-backend').read_text().strip()
+except OSError: backend='dmix'
+if backend not in ('dmix','pulse','default'): backend='dmix'
+opts=['--aout=alsa']
+if backend=='dmix':
+    # Prefer existing ArkOS mixer if configured; otherwise standard ALSA dmix.
+    try: devices=subprocess.run(['aplay','-L'],capture_output=True,text=True,timeout=3).stdout.splitlines()
+    except (OSError,subprocess.TimeoutExpired): devices=[]
+    device='plug:dmixer' if 'dmixer' in devices else 'plug:dmix'
+    opts+=['--alsa-audio-device='+device]
+elif backend=='pulse': opts=['--aout=pulse']
+print('DeepMusic 8.1:',backend,opts,flush=True)
+p=subprocess.Popen([vlc,'-I','rc','--rc-fake-tty','--no-video','--no-one-instance','--no-loop','--no-repeat','--play-and-exit',*opts,'--',sys.argv[2]],stdin=subprocess.PIPE,env=env)
 def send(cmd):
     try: p.stdin.write((cmd+'\n').encode()); p.stdin.flush()
     except (BrokenPipeError,OSError): pass

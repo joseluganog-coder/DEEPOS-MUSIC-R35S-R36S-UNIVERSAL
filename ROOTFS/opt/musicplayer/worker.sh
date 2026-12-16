@@ -24,6 +24,7 @@ while :; do
    cmd=$(cat "$S/command"); rm -f "$S/command"
    case "$cmd" in
     STOP) cleanup; exit 0;; PAUSE) kill -USR1 "$child"; echo PAUSED > "$S/status";; RESUME) kill -USR2 "$child"; echo PLAYING > "$S/status";;
+    RESTART) manual=1; step=0; break;;
     NEXT) manual=1; break;; PREVIOUS) manual=1; step=-1; break;;
     SEEKBACK) echo -10 > "$S/seek";;
     SEEKFORWARD) echo 10 > "$S/seek";;
