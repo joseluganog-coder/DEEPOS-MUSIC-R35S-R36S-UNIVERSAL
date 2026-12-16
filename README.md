@@ -1,8 +1,11 @@
-# DeepMusic 8.2 — dArkOS ARM64 experimental
+# DeepMusic 8.3 — dArkOS ARM64 experimental
 Compile via Actions > DeepMusic 8 ARM64 > Run workflow. Extract artifact into EASYROMS. Stop old DeepMusic first. SDL2 is graphics/input only. Requires system VLC, Python 3, FFmpeg/ffprobe, SDL2, SDL2_ttf and SDL2_image. No system ALSA changes. Embedded cover first, then matching JPG/PNG, cover.jpg or folder.jpg. Music folders music and bgmusic. Spectrum calculated from decoded PCM and indexed by estimated playback time; first analysis may take time and is not sample-synchronized. R3 toggles player/library, A play/pause, B minimizes from player, SELECT search, R2 playlist, START settings, L/R previous/next, X favorite, Y playlist. No guarantee of simultaneous DraStic playback. Logs in music/music-log.txt and music/deepmusic-ui.log. Back up old package. No online cover fetching. 
 
-## 8.2
-L3 (raw button 14 on existing mapping) opens library; R3 toggles shuffle. Horizontal stick no longer opens library. START > Audio cycles dmix, pulse, default; changing it restarts current track if playing. Default is dmix. Pulse requires a running PulseAudio-compatible server. No emulator or system files changed. If dmix/pulse fail, select default to recover original playback. No guarantee DraStic uses shared audio. Stop old player before updating. Logs: music/music-log.txt. Build workflow DeepMusic 8.2 ARM64.
+## 8.3
+L3 (raw button 14 on existing mapping) opens library; R3 toggles shuffle. Horizontal stick no longer opens library. START > Audio cycles dmix, pulse, default; changing it restarts current track if playing. Default is dmix. Pulse requires a running PulseAudio-compatible server. No emulator or system files changed. If dmix/pulse fail, select default to recover original playback. No guarantee DraStic uses shared audio. Stop old player before updating. Logs: music/music-log.txt. Build workflow DeepMusic 8.3 ARM64.
 
-## 8.2 experimental engines
+## 8.3 experimental engines
 Settings > Audio cycles dmix, pulse, default, mpv, native. MPV requires mpv; native uses FFmpeg decoding and aplay (alsa-utils) to output PCM directly, with no VLC/MPV. Both use the existing dmixer or dmix device. Pause releases the device in these two modes; resume, seek and volume changes restart playback at an approximate position. Missing dependencies are logged in music-log.txt. No system or emulator files are changed. These engines do not guarantee mixing with emulators opening hardware exclusively.
+
+## Music Sleep (8.3)
+START > Music Sleep: screen off, automatic timeout, sleep timer, optional power/status LED off. Hold START for two seconds to wake. A pauses, L1/R1 change tracks, D-pad up/down changes volume. The UI stays open; do not use system suspend. The helper uses sysfs and sudo -n if necessary, restores saved values on wake or UI exit. LED support depends on kernel names and permissions. No emulator or firmware changes. Sleep timer is active while the UI is open. Spectrum publishing and rendering stop while asleep; initial track analysis may still run. Hardware testing required.

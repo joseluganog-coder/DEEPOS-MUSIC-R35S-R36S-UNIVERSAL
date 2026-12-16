@@ -47,6 +47,7 @@ try:
         if not paused: position+=now-last
         last=now; put('position',round(position,2))
         try:
+            if (s/'screen-off').exists() and (s/'screen-off').read_text().strip()=='1': raise OSError('screen off')
             with (s/'cache'/key/'bands.bin').open('rb') as f:
                 f.seek(int(position*10)*24); row=f.read(24)
             if len(row)==24: put('spectrum',' '.join(map(str,row)))
