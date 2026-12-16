@@ -37,7 +37,7 @@ while :; do
  if [ "$manual" = 1 ]; then kill -CONT "$child" 2>/dev/null; kill "$child" 2>/dev/null; wait "$child" 2>/dev/null; else
   wait "$child"; rc=$?; child=;  :
   if [ "$rc" -ne 0 ]; then
-   failures=$((failures+1)); echo "VLC exit=$rc attempt=$failures track=$track"
+   failures=$((failures+1)); echo "Audio engine exit=$rc attempt=$failures track=$track"
    if [ "$failures" -lt 4 ]; then echo RETRY > "$S/status"; sleep 1; continue; fi
    echo "Audio failed after 4 attempts"; cleanup; exit 1
   fi
